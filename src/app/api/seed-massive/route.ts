@@ -61,7 +61,7 @@ export async function GET(req: Request) {
             titre: b.title,
             auteur: b.authors[0]?.name?.replace(/, /g, " ") || "Inconnu",
             description: description,
-            coverImage: coverImage || "",
+            couverture: coverImage || "",
             stock: 999, // Numérique, donc infini
             isExternal: true,
             apiId: `gutenberg-${b.id}`,

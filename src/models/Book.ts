@@ -3,12 +3,18 @@ import mongoose, { Document, Model, Schema } from "mongoose";
 export interface IBook extends Document {
   titre: string;
   auteur: string;
+  description?: string;
   couverture?: string;
-  openLibraryKey: string;
+  openLibraryKey?: string;
+  apiId?: string;
   categorie?: string;
+  classification?: string;
+  type?: string;
+  isExternal?: boolean;
   disponible: boolean;
   stock: number;
   prix?: number;
+  contenu?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -23,17 +29,36 @@ const BookSchema: Schema<IBook> = new mongoose.Schema(
       type: String,
       required: true,
     },
+    description: {
+      type: String,
+    },
     couverture: {
       type: String,
     },
     openLibraryKey: {
       type: String,
-      required: true,
       unique: true,
+      sparse: true,
+    },
+    apiId: {
+      type: String,
+      unique: true,
+      sparse: true,
     },
     categorie: {
       type: String,
       default: "Général",
+    },
+    classification: {
+      type: String,
+    },
+    type: {
+      type: String,
+      default: "Livre",
+    },
+    isExternal: {
+      type: Boolean,
+      default: false,
     },
     disponible: {
       type: Boolean,
@@ -47,6 +72,9 @@ const BookSchema: Schema<IBook> = new mongoose.Schema(
     prix: {
       type: Number,
       default: 0,
+    },
+    contenu: {
+      type: String,
     },
   },
   { timestamps: true }
