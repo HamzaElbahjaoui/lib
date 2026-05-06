@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import {
   Search, Book, BookOpen, Users, UserPlus, Trash2, Shield, User, Globe,
   CheckCircle, XCircle, BarChart3, TrendingUp, DollarSign, Clock, LayoutDashboard,
-  BookmarkCheck, Filter, ChevronRight, Edit3
+  BookmarkCheck, Filter, ChevronRight, Edit3, RefreshCw
 } from "lucide-react";
 
 type TabKey = "stats" | "reservations" | "books" | "librarians" | "users";
@@ -80,7 +80,7 @@ function StatsTab() {
             <div className="p-3 bg-yellow-500/10 rounded-xl text-yellow-400"><Clock size={24} /></div>
             <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">En attente</span>
           </div>
-          <p className="text-3xl font-bold text-white font-mono">{stats?.byStatus?.find(s => s._id === "pending")?.count || 0}</p>
+          <p className="text-3xl font-bold text-white font-mono">{stats?.byStatus?.find((s: any) => s._id === "pending")?.count || 0}</p>
           <p className="text-xs text-gray-400 mt-1">À traiter</p>
         </div>
         <div className="glass-card p-6 border-[#d2a679]/10">
@@ -89,7 +89,7 @@ function StatsTab() {
             <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Taux</span>
           </div>
           <p className="text-3xl font-bold text-white font-mono">
-            {stats?.total > 0 ? Math.round((stats?.byStatus?.find(s => s._id === "approved")?.count || 0) / stats.total * 100) : 0}%
+            {stats?.total > 0 ? Math.round((stats?.byStatus?.find((s: any) => s._id === "approved")?.count || 0) / stats.total * 100) : 0}%
           </p>
           <p className="text-xs text-gray-400 mt-1">Approbation</p>
         </div>
