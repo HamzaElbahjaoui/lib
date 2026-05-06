@@ -1,26 +1,80 @@
+@import url('https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400;1,700&family=Cairo:wght@200..1000&family=Inter:wght@100..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap');
+
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-background: #1c1512;
+  --color-foreground: #f4ece3;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@layer base {
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    background-image: 
+      radial-gradient(circle at 15% 50%, rgba(184, 115, 51, 0.1) 0%, transparent 45%),
+      radial-gradient(circle at 85% 30%, rgba(210, 166, 121, 0.08) 0%, transparent 40%);
+    background-attachment: fixed;
+    font-family: 'Inter', sans-serif;
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  [dir="rtl"] {
+    font-family: 'Cairo', 'Amiri', serif;
+  }
+
+  .font-amiri {
+    font-family: 'Amiri', serif;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer utilities {
+  .glass {
+    background-color: rgba(43, 31, 26, 0.6);
+    backdrop-filter: blur(24px);
+    border: 1px solid rgba(222, 184, 135, 0.15);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  }
+  .glass-card {
+    background-color: rgba(43, 31, 26, 0.4);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(222, 184, 135, 0.1);
+    border-radius: 1rem;
+    transition: all 0.3s ease;
+  }
+  .glass-card:hover {
+    background-color: rgba(60, 42, 33, 0.6);
+    border: 1px solid rgba(222, 184, 135, 0.25);
+  }
+  .glass-dark {
+    background-color: rgba(28, 21, 18, 0.8);
+    backdrop-filter: blur(24px);
+    border-bottom: 1px solid rgba(222, 184, 135, 0.1);
+  }
+  .text-gradient {
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    background-image: linear-gradient(to right, #d2a679, #f4ece3);
+  }
+  .text-gradient-gold {
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    background-image: linear-gradient(to right, #e2c275, #d2a679);
+  }
+  
+  @keyframes scroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(calc(-250px * 7)); }
+  }
+  .animate-scroll {
+    animation: scroll 40s linear infinite;
+  }
+  .animate-scroll:hover {
+    animation-play-state: paused;
+  }
 }
