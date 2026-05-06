@@ -49,19 +49,19 @@ export const authOptions: NextAuthOptions = {
           if (!existingUser) {
             // Premier login Google -> Création et Email de bienvenue
             const newUser = await User.create({
-              nom: user.name,
-              email: user.email,
+              nom: user.name || "Utilisateur Google",
+              email: user.email || "",
               role: "USER",
               isVerified: true,
             });
 
             try {
               await sendEmail(
-                user.email!,
+                user.email || "",
                 "Bienvenue sur BiblioIA ! 📚",
                 `
                 <div style="font-family: sans-serif; padding: 20px; color: #333;">
-                  <h1 style="color: #4f46e5;">Bienvenue ${user.name} !</h1>
+                  <h1 style="color: #4f46e5;">Bienvenue ${user.name || "Ami(e)"} !</h1>
                   <p>Nous sommes ravis de vous compter parmi nos lecteurs.</p>
                   <p>Votre compte a été créé avec succès via Google.</p>
                   <br />
