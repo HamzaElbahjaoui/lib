@@ -3,6 +3,7 @@ import mongoose, { Document, Model, Schema } from "mongoose";
 export interface IBook extends Document {
   titre: string;
   auteur: string;
+  isbn?: string;
   description?: string;
   couverture?: string;
   openLibraryKey?: string;
@@ -28,6 +29,9 @@ const BookSchema: Schema<IBook> = new mongoose.Schema(
     auteur: {
       type: String,
       required: true,
+    },
+    isbn: {
+      type: String,
     },
     description: {
       type: String,
