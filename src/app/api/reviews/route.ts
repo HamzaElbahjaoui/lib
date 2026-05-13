@@ -61,7 +61,7 @@ export async function GET(req: Request) {
       });
     }
 
-    if (userId && session?.user?.id === userId) {
+    if (userId && (session?.user as any)?.id === userId) {
       // Récupérer les avis de l'utilisateur connecté
       const reviews = await Review.find({ userId })
         .sort({ createdAt: -1 })
@@ -94,7 +94,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || !session.user?.id) {
+    if (!session || !session?.user || !(session?.user as any)?.id) {
       return NextResponse.json({ message: "Non authentifié" }, { status: 401 });
     }
 
@@ -117,7 +117,7 @@ export async function POST(req: Request) {
 
     // Vérifier si l'utilisateur a déjà donné son avis
     const existingReview = await Review.findOne({ 
-      userId: session.user.id, 
+      userId: (session?.user as any)?.id, 
       bookId 
     });
 
@@ -126,7 +126,7 @@ export async function POST(req: Request) {
     }
 
     const review = await Review.create({
-      userId: session.user.id,
+      userId: (session?.user as any)?.id,
       bookId,
       note,
       commentaire,
@@ -158,7 +158,7 @@ export async function POST(req: Request) {
 export async function PUT(req: Request) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || !session.user?.id) {
+    if (!session || !session?.user || !(session?.user as any)?.id) {
       return NextResponse.json({ message: "Non authentifié" }, { status: 401 });
     }
 
@@ -179,7 +179,7 @@ export async function PUT(req: Request) {
     await dbConnect();
 
     const review = await Review.findOneAndUpdate(
-      { _id: reviewId, userId: session.user.id },
+      { _id: reviewId, userId: (session?.user as any)?.id },
       { note, commentaire },
       { new: true, runValidators: true }
     ).populate('userId', 'nom photo');
@@ -204,7 +204,7 @@ export async function PUT(req: Request) {
 export async function DELETE(req: Request) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || !session.user?.id) {
+    if (!session || !session?.user || !(session?.user as any)?.id) {
       return NextResponse.json({ message: "Non authentifié" }, { status: 401 });
     }
 
@@ -218,7 +218,7 @@ export async function DELETE(req: Request) {
 
     const review = await Review.findOneAndDelete({
       _id: reviewId,
-      userId: session.user.id
+      userId: (session?.user as any)?.id
     });
 
     if (!review) {
