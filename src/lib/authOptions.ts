@@ -85,17 +85,30 @@ export const authOptions: NextAuthOptions = {
       }
       return true;
     },
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
       if (user) {
         token.role = (user as any).role || "USER";
         token.id = (user as any).id || user.id;
+        // Do not store DB photo (can be large/base64) in the JWT cookie.
+        // Keep only provider image if any.
+        token.picture = (user as any).image || (token as any).picture || null;
       }
+
+      if (trigger === "update") {
+        const s = session as any;
+        if (s?.name !== undefined) token.name = s.name;
+      }
+
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
-        (session.user as any).role = token.role;
-        (session.user as any).id = token.id;
+        (session.user as any).role = (token as any).role;
+        (session.user as any).id = (token as any).id;
+        // Keep provider image only in the session.
+        if ((token as any).picture) (session.user as any).image = (token as any).picture;
+        if ((token as any).name) (session.user as any).name = (token as any).name;
+        if ((token as any).email) (session.user as any).email = (token as any).email;
       }
       return session;
     }

@@ -7,6 +7,16 @@ export interface IUser extends Document {
   role: "ADMIN" | "LIBRARIAN" | "USER";
   isVerified: boolean;
   verificationToken?: string;
+  // Nouveaux champs profil
+  photo?: string;
+  adresse?: string;
+  pays?: string;
+  ville?: string;
+  dateNaissance?: Date;
+  bio?: string;
+  interets?: string[];
+  profession?: string;
+  niveauAcademique?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -41,6 +51,45 @@ const UserSchema: Schema<IUser> = new mongoose.Schema(
     },
     verificationToken: {
       type: String,
+    },
+    // Nouveaux champs profil
+    photo: {
+      type: String,
+      default: null,
+    },
+    adresse: {
+      type: String,
+      default: null,
+    },
+    pays: {
+      type: String,
+      default: null,
+    },
+    ville: {
+      type: String,
+      default: null,
+    },
+    dateNaissance: {
+      type: Date,
+      default: null,
+    },
+    bio: {
+      type: String,
+      maxlength: [500, "La bio ne peut pas dépasser 500 caractères"],
+      default: null,
+    },
+    interets: {
+      type: [String],
+      default: [],
+    },
+    profession: {
+      type: String,
+      default: null,
+    },
+    niveauAcademique: {
+      type: String,
+      enum: ["Primaire", "Secondaire", "Licence", "Master", "Doctorat", "Autre"],
+      default: null,
     },
   },
   { timestamps: true }

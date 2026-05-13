@@ -12,10 +12,13 @@ export interface IBook extends Document {
   classification?: string;
   type?: string;
   isExternal?: boolean;
+  isPlatform?: boolean;
+  format?: "PHYSICAL" | "DIGITAL";
   disponible: boolean;
   stock: number;
   prix?: number;
   contenu?: string;
+  fichierNumerique?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -64,6 +67,17 @@ const BookSchema: Schema<IBook> = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    isPlatform: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    format: {
+      type: String,
+      enum: ["PHYSICAL", "DIGITAL"],
+      default: "DIGITAL",
+      index: true,
+    },
     disponible: {
       type: Boolean,
       default: true,
@@ -79,6 +93,10 @@ const BookSchema: Schema<IBook> = new mongoose.Schema(
     },
     contenu: {
       type: String,
+    },
+    fichierNumerique: {
+      type: String,
+      default: null,
     },
   },
   { timestamps: true }

@@ -1,27 +1,151 @@
 "use client";
 
 import { use, useState, useEffect } from "react";
-import { Book as BookIcon, ArrowLeft, BookmarkPlus, Feather, FileText, Loader, CheckCircle, Clock } from "lucide-react";
+import { Book as BookIcon, ArrowLeft, BookmarkPlus, Feather, FileText, Loader, CheckCircle, Clock, LogIn } from "lucide-react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 
 const proxy = (url: string) => `/api/proxy?url=${encodeURIComponent(url)}`;
 
 export default function BookDetails({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+  const resolvedParams = use(params);
+  const id = decodeURIComponent(resolvedParams.id);
+  const { data: session, status } = useSession();
+  const router = useRouter();
   const [book, setBook] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reserving, setReserving] = useState(false);
   const [reserved, setReserved] = useState(false);
   const [reserveMsg, setReserveMsg] = useState("");
+  const [isRestricted, setIsRestricted] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<"CASH" | "CARD" | "">("");
+  const [addingToLibrary, setAddingToLibrary] = useState(false);
+  const [inLibrary, setInLibrary] = useState(false);
+  
+  const NSFW_KEYWORDS = [
+    "hentai", "sexy", "erotic", "erotica", "nudity", "adult", "sexual", "porn", "ecchi", "yuri", "yaoi", "smut", 
+    "masturbation", "bdsm", "fisting", "anal", "piercings", "orgasm", "penis", "vagina", "sexual", "dick", "cock",
+    "fetish", "bondage", "shibari", "sexually", "nude", "explicit"
+  ];
+
+  const isContentNSFW = (data: any) => {
+     const text = `${data.titre} ${data.subjects?.join(" ")} ${data.description}`.toLowerCase();
+     return NSFW_KEYWORDS.some(k => text.includes(k));
+  };
 
   useEffect(() => {
     async function loadBook() {
       try {
+        if (id.startsWith("local-")) {
+          const bookId = id.replace("local-", "");
+          const res = await fetch(`/api/books?bookId=${encodeURIComponent(bookId)}`);
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data?.message || "Livre introuvable.");
+
+          const b = data.book;
+          setBook({
+            _id: b._id,
+            isPlatform: true,
+            format: b.format || "DIGITAL",
+            stock: Number(b.stock || 0),
+            prix: Number(b.prix || 0),
+            fichierNumerique: b.fichierNumerique || null,
+            titre: b.titre,
+            auteur: b.auteur,
+            coverImage: b.couverture || null,
+            description: b.description || null,
+            subjects: b.categorie ? [b.categorie] : ["Nos livres"],
+          });
+
+          if ((b.format || "DIGITAL") === "DIGITAL") {
+            const hasFile = !!b.fichierNumerique;
+            setIsRestricted(!hasFile);
+          }
+
+          setLoading(false);
+          return;
+        }
+
+        if (id.startsWith("ia:")) {
+          const ocaid = id.replace("ia:", "");
+          const iaRes = await fetch(proxy(`https://archive.org/metadata/${ocaid}`));
+          if (!iaRes.ok) throw new Error("Document introuvable sur Internet Archive.");
+          const iaMeta = await iaRes.json();
+          
+          const bookData = {
+            titre: iaMeta.metadata?.title || "",
+            subjects: Array.isArray(iaMeta.metadata?.subject) ? iaMeta.metadata.subject : (iaMeta.metadata?.subject ? [iaMeta.metadata.subject] : []),
+            description: Array.isArray(iaMeta.metadata?.description) ? iaMeta.metadata.description[0] : (iaMeta.metadata?.description || "")
+          };
+
+          if (isContentNSFW(bookData)) throw new Error("Contenu bloqué : Cet ouvrage ne respecte pas notre charte éthique.");
+
+          const restricted = iaMeta.metadata?.["access-restricted-item"] === "true" || iaMeta.metadata?.["access-restricted-item"] === true || (Array.isArray(iaMeta.metadata?.collection) && iaMeta.metadata.collection.includes("inlibrary"));
+          setIsRestricted(!!restricted);
+
+          let desc = iaMeta.metadata?.description || "Aucune description disponible pour cette archive.";
+          if (Array.isArray(desc)) desc = desc[0];
+          desc = desc.replace(/<[^>]*>?/gm, '');
+
+          setBook({
+            titre: iaMeta.metadata?.title || "Titre inconnu",
+            auteur: (Array.isArray(iaMeta.metadata?.creator) ? iaMeta.metadata.creator[0] : iaMeta.metadata?.creator) || "Auteur inconnu",
+            coverImage: `https://archive.org/services/img/${ocaid}`,
+            description: desc,
+            subjects: Array.isArray(iaMeta.metadata?.subject) ? iaMeta.metadata.subject.slice(0,6) : (iaMeta.metadata?.subject ? [iaMeta.metadata.subject] : ["Archive"]),
+            openLibraryKey: id,
+          });
+          setLoading(false);
+          return;
+        }
+
+        if (id.startsWith("gt:")) {
+          const gutId = id.replace("gt:", "");
+          const gRes = await fetch(proxy(`https://gutendex.com/books/${gutId}`));
+          if (!gRes.ok) throw new Error("Document introuvable sur Project Gutenberg.");
+          const b = await gRes.json();
+          setBook({
+            titre: b.title,
+            auteur: b.authors?.[0]?.name || "Auteur inconnu",
+            coverImage: b.formats["image/jpeg"],
+            description: "Cet ouvrage est issu du Project Gutenberg et est disponible gratuitement en texte intégral.",
+            subjects: b.subjects?.slice(0, 6) || ["Classique"],
+            openLibraryKey: id,
+          });
+          setLoading(false);
+          return;
+        }
+
+        if (id.startsWith("gb:")) {
+          const gbid = id.replace("gb:", "");
+          const gbRes = await fetch(proxy(`https://www.googleapis.com/books/v1/volumes/${gbid}`));
+          if (!gbRes.ok) throw new Error("Document introuvable sur Google Books.");
+          const item = await gbRes.json();
+          const info = item.volumeInfo;
+          
+          setBook({
+            titre: info.title,
+            auteur: info.authors?.[0] || "Auteur inconnu",
+            coverImage: info.imageLinks?.thumbnail?.replace("http:", "https:"),
+            description: info.description?.replace(/<[^>]*>?/gm, '') || "Cet ouvrage est disponible gratuitement via Google Books.",
+            subjects: info.categories || ["E-book"],
+            openLibraryKey: id,
+          });
+          setLoading(false);
+          return;
+        }
+
         // Fetch work details from Open Library
-        const res = await fetch(proxy(`https://openlibrary.org/works/${id}.json`));
-        if (!res.ok) throw new Error("Ouvrage introuvable.");
-        const work = await res.json();
+        let workRes = await fetch(proxy(`https://openlibrary.org/works/${id}.json`));
+        if (!workRes.ok) {
+           // Try as Edition if Work fails
+           workRes = await fetch(proxy(`https://openlibrary.org/books/${id}.json`));
+        }
+        
+        if (!workRes.ok) throw new Error("Ouvrage introuvable sur toutes nos sources.");
+        const work = await workRes.json();
 
         // Get author name
         let auteur = "Auteur inconnu";
@@ -55,6 +179,14 @@ export default function BookDetails({ params }: { params: Promise<{ id: string }
           subjects: work.subjects?.slice(0, 6) || [],
           openLibraryKey: id,
         });
+
+        // Double check restricted status from Search API (most reliable for access info)
+        const searchRes = await fetch(proxy(`https://openlibrary.org/search.json?q=key:${id}&fields=ebook_access`));
+        const searchData = await searchRes.json();
+        const access = searchData.docs?.[0]?.ebook_access;
+        if (access && access !== "public") {
+          setIsRestricted(true);
+        }
       } catch (e: any) {
         setError(e.message || "Erreur lors du chargement.");
       } finally {
@@ -64,9 +196,44 @@ export default function BookDetails({ params }: { params: Promise<{ id: string }
     loadBook();
   }, [id]);
 
+  const handleAddToLibrary = async () => {
+    setAddingToLibrary(true);
+    try {
+      const res = await fetch("/api/my-library", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bookId: id.startsWith("local-") ? (book._id || id.replace("local-", "")) : undefined,
+          openLibraryKey: id.startsWith("local-") ? undefined : id,
+          titre: book.titre,
+          auteur: book.auteur,
+          couverture: book.coverImage || "",
+          format: book.format || "DIGITAL",
+          source: id.startsWith("local-") ? "PLATFORM" : "EXTERNAL",
+          readUrl: !isRestricted ? `/read/${id}` : undefined,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setInLibrary(true);
+        setReserveMsg("✅ Ajouté à votre bibliothèque !");
+      } else {
+        setReserveMsg(data.message || "Erreur.");
+      }
+    } catch (_) {
+      setReserveMsg("Erreur de connexion.");
+    } finally {
+      setAddingToLibrary(false);
+    }
+  };
+
   const handleReserve = async () => {
-    if (!book) return;
+    if (!id.startsWith("local-") || book?.format !== "PHYSICAL") {
+      setReserveMsg("La réservation n'est disponible que pour les livres physiques.");
+      return;
+    }
     setReserving(true);
+    setReserveMsg("");
     try {
       const res = await fetch("/api/reservations", {
         method: "POST",
@@ -75,11 +242,9 @@ export default function BookDetails({ params }: { params: Promise<{ id: string }
           titre: book.titre,
           auteur: book.auteur,
           couverture: book.coverImage || "",
-          openLibraryKey: id,
-          categorie: book.subjects?.[0] || "Général",
-          disponible: true,
-          stock: 1,
-          prix: 0,
+          bookId: book._id || id.replace("local-", ""),
+          categorie: "Nos livres",
+          paymentMethod: paymentMethod || undefined,
         }),
       });
       const data = await res.json();
@@ -95,6 +260,38 @@ export default function BookDetails({ params }: { params: Promise<{ id: string }
       setReserving(false);
     }
   };
+
+  if (status === "loading") {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4">
+        <Loader size={36} className="text-[#d2a679] animate-spin" />
+        <p className="text-[#d2a679] font-serif italic">Vérification de votre session...</p>
+      </div>
+    );
+  }
+
+  if (status === "unauthenticated") {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center py-32 space-y-6">
+        <BookIcon size={48} className="text-[#8b4513] opacity-40" />
+        <div className="text-[#d2a679] font-serif text-xl text-center max-w-md">
+          Veuillez vous connecter pour accéder à nos ouvrages.
+        </div>
+        <div className="flex gap-4">
+          <button
+            onClick={() => router.push(`/login?callbackUrl=${encodeURIComponent(`/books/${id}`)}`)}
+            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#d2a679] to-[#e2c275] text-[#1c1512] font-bold rounded-xl hover:shadow-2xl transition-all"
+          >
+            <LogIn size={18} /> Se connecter
+          </button>
+          <Link href="/register" className="px-6 py-3 border border-[#d2a679]/30 text-[#d2a679] font-bold rounded-xl hover:bg-[#d2a679]/10 transition-all flex items-center">
+            Créer un compte
+          </Link>
+        </div>
+        <Link href="/books" className="text-[#e2c275] underline font-serif">Retour au catalogue</Link>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
@@ -136,35 +333,106 @@ export default function BookDetails({ params }: { params: Promise<{ id: string }
             )}
           </div>
 
-          {/* Bouton Salle de Lecture */}
-          <Link
-            href={`/read/${id}`}
-            className="w-full bg-[#d2a679] hover:bg-[#e2c275] text-[#1c1512] py-4 rounded-lg font-serif font-bold text-base flex items-center justify-center gap-3 transition-all shadow-lg border border-[#e2c275]/50 hover:scale-[1.02]"
-          >
-            <FileText size={20} />
-            Ouvrir la Salle de Lecture
-          </Link>
+          {/* Boutons d'Action Premium */}
+          <div className="flex flex-col gap-4">
+            {!isRestricted ? (
+              <Link
+                href={`/read/${id}`}
+                className="w-full bg-[#d2a679] hover:bg-[#f4ece3] text-[#1c1512] py-5 rounded-2xl font-serif font-bold text-lg flex items-center justify-center gap-3 transition-all shadow-[0_15px_40px_rgba(210,166,121,0.2)] hover:-translate-y-1 duration-300"
+              >
+                <FileText size={22} />
+                Ouvrir la Salle de Lecture
+              </Link>
+            ) : (
+              <div className="w-full bg-[#1c1512] border border-[#d2a679]/20 p-6 rounded-2xl flex flex-col items-center gap-4 text-center">
+                 <Clock size={32} className="text-[#d2a679] animate-pulse" />
+                 <div>
+                    {id.startsWith("local-") ? (
+                      <>
+                        <p className="font-serif font-bold text-[#f4ece3] text-lg mb-1">Fichier numérique indisponible</p>
+                        <p className="text-[10px] text-[#d2a679]/60 uppercase tracking-[0.2em] leading-relaxed">
+                          Le PDF n'est pas encore associé à cet ouvrage. Contactez la bibliothèque ou réessayez plus tard.
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="font-serif font-bold text-[#f4ece3] text-lg mb-1">Ouvrage en cours d'indexation</p>
+                        <p className="text-[10px] text-[#d2a679]/60 uppercase tracking-[0.2em] leading-relaxed">
+                          Cet ouvrage nécessite un accès spécial. Nous préparons la version gratuite pour vous.
+                        </p>
+                      </>
+                    )}
+                 </div>
+                 <button className="text-[#d2a679] text-[10px] font-bold uppercase tracking-widest px-6 py-2 border border-[#d2a679]/20 rounded-full hover:bg-[#d2a679]/10 transition-all">
+                    Me notifier dès disponibilité
+                 </button>
+              </div>
+            )}
+
+            <button
+              onClick={handleAddToLibrary}
+              disabled={addingToLibrary || inLibrary}
+              className={`w-full py-5 rounded-2xl font-serif font-bold text-sm flex items-center justify-center gap-3 transition-all border ${inLibrary ? 'bg-green-500/10 border-green-500/30 text-green-400' : 'border-[#d2a679]/20 text-[#d2a679] hover:bg-[#d2a679]/5'}`}
+            >
+              {addingToLibrary ? <Loader className="animate-spin" size={20} /> : inLibrary ? <CheckCircle size={20} /> : <BookmarkPlus size={20} />}
+              {addingToLibrary ? "Ajout en cours..." : inLibrary ? "Dans ma Bibliothèque" : "Ajouter à ma bibliothèque"}
+            </button>
+          </div>
 
           {/* Bouton Réserver */}
-          {book.prix > 0 ? (
-            <div className="w-full py-4 rounded-lg text-amber-200 font-serif font-bold text-xs flex flex-col items-center justify-center gap-1 bg-amber-500/10 border border-amber-500/30 text-center px-2">
-              <Clock size={18} className="mb-1" />
-              <span>Bientôt disponible à l'achat</span>
-              <span className="text-[10px] opacity-60 font-sans uppercase">Le système de paiement arrive</span>
+          {id.startsWith("local-") && book?.format === "PHYSICAL" && (
+            <div className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10">
+              <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold mb-2">Quantité restante</p>
+              <p className="text-[#e2c275] font-mono text-sm">{Number(book.stock || 0)}</p>
             </div>
-          ) : reserved ? (
-            <div className="w-full py-3 rounded-lg text-green-400 font-serif font-bold text-sm flex items-center justify-center gap-2 bg-green-500/10 border border-green-500/30">
-              <CheckCircle size={18} /> {reserveMsg}
-            </div>
-          ) : (
-            <button
-              onClick={handleReserve}
-              disabled={reserving}
-              className="w-full py-3 rounded-lg font-serif font-bold text-sm flex items-center justify-center gap-2 transition-all bg-[#3c2a21] hover:bg-[#8b4513] text-[#f4ece3] border border-[#8b4513]/50 disabled:opacity-50"
-            >
-              {reserving ? <Loader size={18} className="animate-spin" /> : <BookmarkPlus size={18} />}
-              {reserving ? "Réservation..." : "Réserver cet ouvrage"}
-            </button>
+          )}
+
+          {id.startsWith("local-") && book?.format === "PHYSICAL" && (
+            <>
+              {reserved ? (
+                <div className="w-full py-3 rounded-lg text-green-400 font-serif font-bold text-sm flex items-center justify-center gap-2 bg-green-500/10 border border-green-500/30">
+                  <CheckCircle size={18} /> {reserveMsg}
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {Number(book?.prix || 0) > 0 && (
+                    <div className="w-full px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/30">
+                      <p className="text-[10px] text-amber-200 uppercase tracking-widest font-bold mb-2">Paiement requis</p>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setPaymentMethod("CASH")}
+                          className={`flex-1 py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest border ${paymentMethod === "CASH" ? "bg-[#d2a679] text-[#1c1512] border-[#d2a679]" : "border-amber-500/30 text-amber-200 hover:bg-amber-500/10"}`}
+                        >
+                          Cash
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPaymentMethod("CARD")}
+                          className={`flex-1 py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest border ${paymentMethod === "CARD" ? "bg-[#d2a679] text-[#1c1512] border-[#d2a679]" : "border-amber-500/30 text-amber-200 hover:bg-amber-500/10"}`}
+                        >
+                          Carte
+                        </button>
+                      </div>
+                      {paymentMethod === "CASH" && (
+                        <p className="mt-2 text-[10px] text-amber-200/80 uppercase tracking-widest font-bold">
+                          Délai: 2 jours pour récupérer le livre
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  <button
+                    onClick={handleReserve}
+                    disabled={reserving || (Number(book?.prix || 0) > 0 && !paymentMethod)}
+                    className="w-full py-3 rounded-lg font-serif font-bold text-sm flex items-center justify-center gap-2 transition-all bg-[#3c2a21] hover:bg-[#8b4513] text-[#f4ece3] border border-[#8b4513]/50 disabled:opacity-50"
+                  >
+                    {reserving ? <Loader size={18} className="animate-spin" /> : <BookmarkPlus size={18} />}
+                    {reserving ? "Réservation..." : "Réserver cet ouvrage"}
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
 

@@ -35,13 +35,34 @@ export default function Auditorium() {
         { title: "أسطورة جلجامش", duration: "12:10" },
         { title: "ملحمة عنترة", duration: "15:30" }
       ]
+    },
+    {
+      title: language === 'ar' ? "حِكم ووصايا" : "Sagesse & Maximes",
+      desc: language === 'ar' ? "مختارات من الحكم والأقوال الخالدة." : "Sélection de maximes et sagesses intemporelles.",
+      url: "https://soundcloud.com/alaraby_podcast/sets/gh8iqtexbldw",
+      img: "https://images.unsplash.com/photo-1505664194779-8beaceb93744?q=80&w=600",
+      tracks: [
+        { title: language === 'ar' ? "وصية العمر" : "La grande maxime", duration: "07:40" },
+        { title: language === 'ar' ? "حكمة اليوم" : "Sagesse du jour", duration: "05:05" },
+        { title: language === 'ar' ? "كلمات تُنير" : "Mots qui éclairent", duration: "09:10" }
+      ]
+    },
+    {
+      title: language === 'ar' ? "ليالي الحكايات" : "Nuits de Contes",
+      desc: language === 'ar' ? "قصص قصيرة لليالي هادئة." : "Histoires courtes pour des soirées calmes.",
+      url: "https://soundcloud.com/alaraby_podcast/sets/gh8iqtexbldw",
+      img: "https://images.unsplash.com/photo-1546182990-dffeafbe841d?q=80&w=600",
+      tracks: [
+        { title: language === 'ar' ? "حكاية القمر" : "Le conte de la lune", duration: "10:20" },
+        { title: language === 'ar' ? "رحلة صغيرة" : "Petite odyssée", duration: "08:55" }
+      ]
     }
   ];
 
   return (
     <div className="min-h-screen bg-[#1c1512] pb-20">
       {/* Header */}
-      <section className="relative w-full py-24 px-6 bg-[#15100d] border-b border-[#d2a679]/10">
+      <section className="relative w-full py-16 md:py-24 px-4 md:px-6 bg-[#15100d] border-b border-[#d2a679]/10">
         <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1516280440614-37939bbacd81?q=80&w=2000')] bg-cover bg-center opacity-5 grayscale"></div>
         <div className="max-w-7xl mx-auto relative z-10">
           <Link href="/" className="inline-flex items-center gap-2 text-[#d2a679] text-xs font-bold uppercase tracking-widest hover:text-white transition-all mb-12">
@@ -50,11 +71,11 @@ export default function Auditorium() {
           <div className="flex flex-col md:flex-row justify-between items-end gap-8">
             <div className="max-w-3xl">
               <span className="text-[#d2a679] font-bold tracking-[0.6em] uppercase text-[10px] block mb-4">The Audio Sanctuary</span>
-              <h1 className={`text-6xl md:text-8xl font-serif font-bold text-[#f4ece3] leading-tight ${language === 'ar' ? 'font-amiri' : ''}`}>
+              <h1 className={`text-4xl md:text-8xl font-serif font-bold text-[#f4ece3] leading-tight ${language === 'ar' ? 'font-amiri' : ''}`}>
                 {language === 'ar' ? 'محراب الحكايا' : 'L\'Auditorium'}
               </h1>
             </div>
-            <div className="flex items-center gap-4 px-8 py-4 bg-[#3c2a21]/50 border border-[#d2a679]/20 rounded-2xl">
+            <div className="flex items-center gap-4 px-5 py-3 md:px-8 md:py-4 bg-[#3c2a21]/50 border border-[#d2a679]/20 rounded-2xl">
                <Headphones className="text-[#d2a679]" size={24} />
                <div className="text-left">
                   <p className="text-[10px] text-[#d2a679] uppercase font-bold tracking-widest">En direct</p>
@@ -66,8 +87,8 @@ export default function Auditorium() {
       </section>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-6 py-20">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-16">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 py-10 md:py-20">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 md:gap-16">
           
           {/* Playlists Selection */}
           <div className="lg:col-span-1 space-y-12">
@@ -78,7 +99,7 @@ export default function Auditorium() {
              <div className="space-y-8">
                 {playlists.map((pl, i) => (
                   <div key={i} className="group flex flex-col gap-4">
-                     <div className="relative h-48 rounded-3xl overflow-hidden border border-[#3c2a21] group-hover:border-[#d2a679]/50 transition-all duration-500 shadow-2xl">
+                     <div className="relative h-40 md:h-48 rounded-2xl md:rounded-3xl overflow-hidden border border-[#3c2a21] group-hover:border-[#d2a679]/50 transition-all duration-500 shadow-2xl">
                         <img src={pl.img} alt={pl.title} className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
                         <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                            <button 
@@ -100,8 +121,8 @@ export default function Auditorium() {
 
           {/* Master Player & Details */}
           <div className="lg:col-span-2 space-y-12">
-             <div className="glass p-1 rounded-[3rem] border border-[#d2a679]/20 overflow-hidden h-[600px] shadow-[0_50px_100px_rgba(0,0,0,0.8)] relative">
-                <div className="absolute top-0 left-0 w-full p-8 bg-gradient-to-b from-[#1c1512] to-transparent z-10 flex justify-between items-center">
+             <div className="glass p-1 rounded-[2rem] md:rounded-[3rem] border border-[#d2a679]/20 overflow-hidden h-[480px] md:h-[600px] shadow-[0_50px_100px_rgba(0,0,0,0.8)] relative">
+                <div className="absolute top-0 left-0 w-full p-5 md:p-8 bg-gradient-to-b from-[#1c1512] to-transparent z-10 flex justify-between items-center">
                    <div>
                       <span className="text-[9px] text-[#d2a679] uppercase font-bold tracking-[0.4em]">{language === 'ar' ? 'قيد التشغيل' : 'Now Playing'}</span>
                       <h4 className={`text-[#f4ece3] font-serif font-bold text-xl mt-1 ${language === 'ar' ? 'font-amiri text-2xl' : ''}`}>{currentTrack.title}</h4>

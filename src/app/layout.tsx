@@ -9,6 +9,7 @@ import { LanguageProvider } from "@/context/LanguageContext";
 import LanguageSelector from "@/components/LanguageSelector";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import VisitorTracker from "@/components/VisitorTracker";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -30,18 +31,19 @@ export default async function RootLayout({
   return (
     <html lang="fr">
       <body className={inter.className}>
-        <AuthProvider>
-          <LanguageProvider>
+        <LanguageProvider>
+          <AuthProvider>
             <LanguageSelector>
               <Navbar />
+              <VisitorTracker />
               <main className="pt-20 min-h-screen relative z-10">
                 {children}
               </main>
               <Footer />
               <Chatbot />
             </LanguageSelector>
-          </LanguageProvider>
-        </AuthProvider>
+          </AuthProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

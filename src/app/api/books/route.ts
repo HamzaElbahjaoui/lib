@@ -5,10 +5,28 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/authOptions";
 
 // GET : Lister les livres de la collection locale (réservations uniquement)
-export async function GET() {
+export async function GET(req: Request) {
   try {
     await dbConnect();
-    const books = await Book.find({}).sort({ createdAt: -1 });
+
+    const { searchParams } = new URL(req.url);
+    const platformOnly = searchParams.get("platformOnly") === "1";
+    const bookId = searchParams.get("bookId");
+
+    if (bookId) {
+      const book = await Book.findById(bookId);
+      if (!book) {
+        return NextResponse.json({ message: "Livre introuvable." }, { status: 404 });
+      }
+      return NextResponse.json({ book }, { status: 200 });
+    }
+
+    const filter: any = {};
+    if (platformOnly) {
+      filter.$or = [{ isPlatform: true }, { categorie: "Nos livres" }];
+    }
+
+    const books = await Book.find(filter).sort({ createdAt: -1 });
     return NextResponse.json({ books }, { status: 200 });
   } catch (error: any) {
     return NextResponse.json({ message: "Erreur serveur", error: error.message }, { status: 500 });
@@ -28,6 +46,21 @@ export async function POST(req: Request) {
 
     await dbConnect();
     const body = await req.json();
+    
+    const wantsPlatformBook = body?.isPlatform === true;
+    const format = body?.format;
+
+    if (wantsPlatformBook) {
+      if (format !== "PHYSICAL" && format !== "DIGITAL") {
+        return NextResponse.json({ message: "Format invalide." }, { status: 400 });
+      }
+      if (format === "PHYSICAL") {
+        const stock = Number(body?.stock);
+        if (!Number.isFinite(stock) || stock < 1) {
+          return NextResponse.json({ message: "Stock obligatoire pour un livre physique." }, { status: 400 });
+        }
+      }
+    }
 
     // Vérifier si ce livre est déjà dans la collection via openLibraryKey
     if (body.openLibraryKey) {
@@ -40,16 +73,21 @@ export async function POST(req: Request) {
     const newBook = await Book.create({
       titre: body.titre,
       auteur: body.auteur,
+      description: body.description,
       couverture: body.couverture || "",
-      openLibraryKey: body.openLibraryKey,
-      categorie: body.categorie || "Général",
+      openLibraryKey: body.openLibraryKey || `platform-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      categorie: wantsPlatformBook ? "Nos livres" : (body.categorie || "Général"),
       disponible: body.disponible !== undefined ? body.disponible : true,
       stock: body.stock || 1,
       prix: body.prix || 0,
+      fichierNumerique: body.fichierNumerique || null,
+      isPlatform: wantsPlatformBook ? true : (body.isPlatform || false),
+      format: wantsPlatformBook ? body.format : (body.format || undefined),
     });
 
-    return NextResponse.json({ message: "Livre ajouté avec succès", book: newBook }, { status: 201 });
+        return NextResponse.json({ message: "Livre ajouté avec succès", book: newBook }, { status: 201 });
   } catch (error: any) {
+    console.error("[POST /api/books] error:", error);
     return NextResponse.json({ message: "Erreur lors de l'ajout du livre", error: error.message }, { status: 500 });
   }
 }
@@ -63,17 +101,22 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ message: "Accès refusé" }, { status: 403 });
     }
 
-    const { bookId, disponible, stock, prix } = await req.json();
+    const { bookId, disponible, stock, prix, description, couverture, fichierNumerique, format } = await req.json();
     await dbConnect();
 
     const update: any = {};
     if (disponible !== undefined) update.disponible = disponible;
     if (stock !== undefined) update.stock = stock;
     if (prix !== undefined) update.prix = prix;
+    if (description !== undefined) update.description = description;
+    if (couverture !== undefined) update.couverture = couverture;
+    if (fichierNumerique !== undefined) update.fichierNumerique = fichierNumerique;
+    if (format !== undefined) update.format = format;
 
-    await Book.findByIdAndUpdate(bookId, update);
-    return NextResponse.json({ message: "Livre mis à jour." });
+    const updated = await Book.findByIdAndUpdate(bookId, update, { new: true });
+    return NextResponse.json({ message: "Livre mis à jour.", book: updated });
   } catch (error: any) {
+    console.error("[PATCH /api/books] error:", error);
     return NextResponse.json({ message: "Erreur lors de la mise à jour", error: error.message }, { status: 500 });
   }
 }
