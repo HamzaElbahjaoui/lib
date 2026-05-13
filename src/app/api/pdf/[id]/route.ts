@@ -10,7 +10,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
   try {
     const session = await getServerSession(authOptions);
-    if (!session) {
+    if (!session || !session?.user || !(session?.user as any)?.id) {
       return NextResponse.json({ message: "Non autorisé" }, { status: 401 });
     }
 

@@ -8,12 +8,12 @@ import User from "@/models/User";
 export async function GET() {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || !session.user?.id) {
+    if (!session || !session?.user || !(session?.user as any)?.id) {
       return NextResponse.json({ message: "Non authentifié" }, { status: 401 });
     }
 
     await dbConnect();
-    const user = await User.findById(session.user.id).select("-password -verificationToken");
+    const user = await User.findById((session?.user as any)?.id).select("-password -verificationToken");
     
     if (!user) {
       return NextResponse.json({ message: "Utilisateur non trouvé" }, { status: 404 });
@@ -49,7 +49,7 @@ export async function GET() {
 export async function PUT(req: Request) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || !session.user?.id) {
+    if (!session || !session?.user || !(session?.user as any)?.id) {
       return NextResponse.json({ message: "Non authentifié" }, { status: 401 });
     }
 
@@ -89,7 +89,7 @@ export async function PUT(req: Request) {
     if (niveauAcademique !== undefined) updateData.niveauAcademique = niveauAcademique;
 
     const user = await User.findByIdAndUpdate(
-      session.user.id,
+      (session?.user as any)?.id,
       updateData,
       { new: true, runValidators: true }
     ).select("-password -verificationToken");
@@ -132,7 +132,7 @@ export async function PUT(req: Request) {
 export async function POST(req: Request) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || !session.user?.id) {
+    if (!session || !session?.user || !(session?.user as any)?.id) {
       return NextResponse.json({ message: "Non authentifié" }, { status: 401 });
     }
 
@@ -161,7 +161,7 @@ export async function POST(req: Request) {
     await dbConnect();
     
     const user = await User.findByIdAndUpdate(
-      session.user.id,
+      (session?.user as any)?.id,
       { photo: dataUrl },
       { new: true }
     ).select("-password -verificationToken");
