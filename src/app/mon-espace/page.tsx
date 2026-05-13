@@ -163,7 +163,7 @@ export default function MonEspace() {
   const loadReviews = async () => {
     try {
       setLoadingReviews(true);
-      const res = await fetch(`/api/reviews?userId=${session?.user?.id}`);
+      const res = await fetch(`/api/reviews?userId=${(session?.user as any)?.id}`);
       if (res.ok) {
         const data = await res.json();
         setUserReviews(data.reviews || []);
